@@ -48,7 +48,7 @@ def clean_digits(value):
     return "".join(ch for ch in str(value or "") if ch.isdigit())
 
 
-REQUIRED_DAYS = 182
+REQUIRED_DAYS = 183
 
 
 def _date(s):
