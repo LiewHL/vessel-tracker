@@ -914,7 +914,7 @@
     return vessels.filter(v => !cat || catOf(v) === cat).slice().sort((a, b) => catCompare(catOf(a), catOf(b), defaultCat) || a.id.localeCompare(b.id, undefined, { numeric:true })).map(v => `<option value="${esc(v.id)}" ${v.id === selectedId ? 'selected' : ''}>${esc(v.id)} · ${esc(v.vessel_name)}</option>`).join('');
   }
 
-  function save() { store.set('panes', P.map(p => ({ mode:p.mode, range:p.range, from:p.from, to:p.to, cat:p.cat || '', cview:p.cview || 'all', crange:p.crange || 'att', comp:p.comp || 'm', ccat:p.ccat || '', cfrom:p.cfrom || '', cto:p.cto || '' }))); }
+  function save() { store.set('panes', P.map(p => ({ mode:p.mode, range:p.range, from:p.from, to:p.to, cat:p.cat || '', cview:p.cview || 'all', crange:p.crange || 'att', comp:p.comp || 'm', fdays:p.fdays || '7', ccat:p.ccat || '', cfrom:p.cfrom || '', cto:p.cto || '' }))); }
   function destroy(p) { if (p.map) { p.map.remove(); p.map = null; } p.markers = {}; }
 
   let focusPane = null;
@@ -938,7 +938,9 @@
     let tools = `<select class="mode" aria-label="What this panel shows">${Object.entries(MODES).map(([k, l]) => `<option value="${k}" ${p.mode === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
     if (p.mode === 'fleet') {
       tools += `<div class="seg" role="group" aria-label="Colour by"><button data-c="status" class="${colourBy === 'status' ? 'on' : ''}">Last seen</button>${catOrder.length ? `<button data-c="category" class="${colourBy === 'category' ? 'on' : ''}">Category</button>` : ''}<button data-c="ship" class="${colourBy === 'ship' ? 'on' : ''}">Ship</button></div>`;
-      tools += `<div class="seg" role="group" aria-label="Tracks (last 7 days)" title="Tracks for the last 7 days"><button data-t="all" class="${tracksMode === 'all' ? 'on' : ''}">All tracks</button><button data-t="sel" class="${tracksMode === 'sel' ? 'on' : ''}">Selected</button></div>`;
+      const fd = p.fdays || '7';
+      tools += `<div class="seg" role="group" aria-label="Tracks"><button data-t="all" class="${tracksMode === 'all' ? 'on' : ''}">All tracks</button><button data-t="sel" class="${tracksMode === 'sel' ? 'on' : ''}">Selected</button></div>`;
+      tools += `<div class="seg" role="group" aria-label="Track length">${[['7', '7 d', 'Last 7 days'], ['30', '30 d', 'Last 30 days'], ['per', 'Period', 'Each ship from the start of its period']].map(([k, t, h]) => `<button data-fd="${k}" title="${h}" class="${fd === k ? 'on' : ''}">${t}</button>`).join('')}</div>`;
       tools += layerButtons() + `<button class="hbtn" data-act="fit">Fit all</button>`;
     } else if (p.mode === 'timeline') {
       tools += `<div class="tinfo" aria-label="Categories">${catChips(hiddenCatsTL, 'timeline')}</div>`;
@@ -983,6 +985,7 @@
       if (first && (!cur || (p.cat && catOf(cur) !== p.cat))) select(first.id, false, true); else renderPane(p);
     };
     p.el.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { colourBy = b.dataset.c; store.set('colourBy', colourBy); P.forEach(q => q.mode === 'fleet' && renderPane(q)); });
+    p.el.querySelectorAll('[data-fd]').forEach(b => b.onclick = () => { p.fdays = b.dataset.fd; save(); renderPane(p); });
     p.el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tracksMode = b.dataset.t; store.set('tracksMode', tracksMode); P.forEach(q => q.mode === 'fleet' && renderPane(q)); });
     p.el.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { p.range = b.dataset.r; save(); renderPane(p); });
     p.el.querySelectorAll('.from,.to').forEach(i => i.onchange = () => { p.from = p.el.querySelector('.from').value; p.to = p.el.querySelector('.to').value; save(); renderPane(p); });
@@ -1097,10 +1100,12 @@
     p.tracks = {};
     const rows = await loadPositions();
     if (p.map !== m) return;
-    const from = Date.now() - 7 * 864e5;
+    const fd = p.fdays || '7';
     Object.keys(p.markers).forEach(id => {
       if (tracksMode === 'sel' && id !== selectedId) return;
       const v = shipById(id), q = posOf(id);
+      const st = ((v && v._stints) || []).map(s => s.start).filter(t => !isNaN(t));
+      const from = fd === 'per' ? (st.length ? Math.min(...st) - 8 * 3600e3 : 0) : Date.now() - Number(fd) * 864e5;
       const fx = shipFixes(rows, id).filter(f => f.t >= from && !isNaN(f.lat));
       const lf = fx[fx.length - 1];
       if (q && (!lf || lf.lat !== q.latitude || lf.lon !== q.longitude)) fx.push({ t:q.t || Date.now(), lat:q.latitude, lon:q.longitude });
