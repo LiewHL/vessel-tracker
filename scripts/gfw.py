@@ -18,7 +18,7 @@ MAX_DAYS = 400
 MIN_CONF = 3
 STEP_H = 24
 QUIET_H = 36
-VERSION = 3
+VERSION = 4
 
 
 def gtime(t):
@@ -161,7 +161,7 @@ def main(force=False):
             ids = vessel_ids(mmsi, per[0][4], per[0][5], token)
             if not ids:
                 continue
-            visits = port_visits(ids, min(p[2] for p in per).isoformat(), (today + timedelta(days=1)).isoformat(), token)
+            visits = port_visits(ids, (min(p[2] for p in per) - timedelta(days=14)).isoformat(), (today + timedelta(days=1)).isoformat(), token)
         except (urllib.error.URLError, OSError, ValueError):
             failed += 1
             continue
@@ -173,9 +173,13 @@ def main(force=False):
             if not s:
                 continue
             for code, name, ps, pe, _, _ in per:
-                if not (ps <= s.date() <= pe):
+                e = gtime(v.get("end")) or s
+                if s.date() > pe or e.date() < ps:
                     continue
                 r, span = rows_for(v, code, name, mmsi)
+                if s.date() < ps:
+                    # Already in port when the period started (e.g. joined there): keep only the part from the start day.
+                    r = [x for x in r if x["ais_time_utc"][:10] >= ps.isoformat()] or r[-1:]
                 if not r or heard(ais, code, span[0], span[1]):
                     continue
                 rows += r
