@@ -843,7 +843,7 @@
       return `<tr data-id="${esc(v.id)}" class="${v.id === selectedId ? 'sel' : ''}">
         <td class="idc">${esc(v.id)}${(st => st && st.sp ? `<div class="sub jp" title="Joining port">Join: ${esc(tcase(st.sp))}</div>` : '')((v._stints || []).filter(x => !isNaN(x.start) && x.start <= Date.now()).slice(-1)[0])}</td>
         <td><div class="vn">${v.category ? `<i class="dot" style="background:${catColor(v.category)}" title="${esc(v.category)}"></i>` : ''}${esc(v.vessel_name)}</div>
-            <div class="sub">${esc([v.company, v.category].filter(Boolean).join(' · '))}</div>${periodHTML(v, a, 'show-s')}</td>
+            <div class="sub">${esc(v.company || '')}</div>${periodHTML(v, a, 'show-s')}</td>
         <td class="nowrap" title="${esc(seenTip)}"><i class="dot ${v._state}"></i>${pp ? esc(age(new Date(pp.t).toISOString())) : '<span class="sub">none</span>'}</td>
         <td title="${esc(placeTip)}">${pp ? esc(gfw ? 'Left ' + gfwPort(pp) : v._place || coord(pp.latitude, pp.longitude)) : '<span class="sub">—</span>'}
             ${gfw ? '' : destHTML(p.destination)}
