@@ -162,6 +162,9 @@
   table.ships { width:100%; border-collapse:collapse; }
   table.ships th { position:sticky; top:0; z-index:2; background:var(--card); text-align:left; font-size:11px; color:var(--muted);
                    font-weight:600; padding:6px 8px; border-bottom:1px solid var(--line); white-space:nowrap; cursor:pointer; user-select:none; }
+  table.ships th[data-sort] { box-sizing:border-box; }
+  table.ships th .cg { position:absolute; top:0; right:0; width:6px; height:100%; cursor:col-resize; z-index:3; }
+  table.ships th .cg:hover, table.ships th .cg.on { background:color-mix(in srgb, var(--accent) 45%, transparent); }
   table.ships td { padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
   table.ships tbody tr { cursor:pointer; }
   table.ships tbody tr:hover { background:color-mix(in srgb, var(--sel) 60%, transparent); }
@@ -1523,6 +1526,21 @@
     $('search').addEventListener('input', e => { query = e.target.value; renderTable(); });
     document.querySelectorAll('th[data-sort]').forEach(th => th.onclick = () => {
       const k = th.dataset.sort; sortDir = sortKey === k ? -sortDir : 1; sortKey = k; renderTable();
+    });
+    let colw = {}; try { colw = JSON.parse(localStorage.getItem('vt-colw')) || {}; } catch (e) {}
+    const saveW = () => { try { localStorage.setItem('vt-colw', JSON.stringify(colw)); } catch (e) {} };
+    document.querySelectorAll('table.ships th[data-sort]').forEach(th => {
+      const k = th.dataset.sort, setW = w => { th.style.width = th.style.minWidth = w ? w + 'px' : ''; };
+      setW(colw[k]);
+      const g = document.createElement('span'); g.className = 'cg'; g.title = 'Drag to resize · double-click to reset'; th.appendChild(g);
+      g.onclick = e => e.stopPropagation();
+      g.ondblclick = e => { e.stopPropagation(); delete colw[k]; setW(0); saveW(); };
+      g.onpointerdown = e => {
+        e.preventDefault(); e.stopPropagation(); g.setPointerCapture(e.pointerId); g.classList.add('on');
+        const x0 = e.clientX, w0 = th.getBoundingClientRect().width;
+        g.onpointermove = ev => { colw[k] = Math.max(40, Math.round(w0 + ev.clientX - x0)); setW(colw[k]); };
+        g.onpointerup = () => { g.onpointermove = g.onpointerup = null; g.classList.remove('on'); saveW(); };
+      };
     });
 
     renderRun(run); renderChips(); renderReports(reports); renderTable(); setupGutters();
