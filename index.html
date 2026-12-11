@@ -825,7 +825,7 @@
     const pct = a.n === -1 ? 0 : a.n === 2 ? 100 : Math.round(a.n * 100), p = v._p || {};
     const first = (v._stints || []).find(s => !isNaN(s.start));
     const dates = a.paused ? '' : first ? `${fmtD(new Date(first.start).toISOString().slice(0, 10))} → ${p.expectedEnd ? 'exp. ' + fmtD(new Date(p.expectedEnd).toISOString().slice(0, 10)) : ''}` : '';
-    return `<div class="per ${cls || ''} ${a.n === 2 ? 'done' : ''} ${a.paused ? 'paused' : ''}" title="Time on board">
+    return `<div class="per ${cls || ''} ${a.n === 2 ? 'done' : ''} ${a.paused ? 'paused' : ''}" title="Days tracked">
       <div class="pt"><span class="pd">${esc(dates)}</span><b>${esc(a.text)}</b></div>
       <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Period progress"><i style="width:${pct}%"></i>${marks()}</div></div>`;
   }
