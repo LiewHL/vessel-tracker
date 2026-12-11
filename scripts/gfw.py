@@ -13,12 +13,14 @@ from common import DATA_DIR, haversine_nm, iso, now_utc, parse_iso, read_json, r
 
 OUT = os.path.join(DATA_DIR, "gfw.json")
 API = "https://gateway.api.globalfishingwatch.org/v3"
-EVERY_H = 20
+EVERY_H = 5.5
 MAX_DAYS = 400
 MIN_CONF = 3
 STEP_H = 24
-QUIET_H = 36
-VERSION = 4
+QUIET_H = 6
+SAME_PORT_H = 24
+SAME_PORT_NM = 10
+VERSION = 5
 
 
 def gtime(t):
@@ -115,10 +117,19 @@ def ais_index():
     return by
 
 
-def heard(ais, code, s, e):
-    """True when our own AIS has any position within QUIET_H hours of the visit, i.e. the visit is not inside a gap of 3+ days."""
+def heard(ais, code, s, e, lat=None, lon=None):
+    """True when our own AIS already covers this visit: any position within QUIET_H hours of it, or a position within
+    SAME_PORT_H hours and SAME_PORT_NM of the same place (the same call seen by our AIS, e.g. at anchor before berthing)."""
     lo, hi = s - timedelta(hours=QUIET_H), e + timedelta(hours=QUIET_H)
-    return any(t and lo <= t <= hi for t, _, _ in ais.get(code, ()))
+    lo2, hi2 = s - timedelta(hours=SAME_PORT_H), e + timedelta(hours=SAME_PORT_H)
+    for t, a, o in ais.get(code, ()):
+        if not t:
+            continue
+        if lo <= t <= hi:
+            return True
+        if lat is not None and lo2 <= t <= hi2 and haversine_nm(lat, lon, a, o) <= SAME_PORT_NM:
+            return True
+    return False
 
 
 def rows_for(visit, code, name, mmsi):
@@ -180,7 +191,7 @@ def main(force=False):
                 if s.date() < ps:
                     # Already in port when the period started (e.g. joined there): keep only the part from the start day.
                     r = [x for x in r if x["ais_time_utc"][:10] >= ps.isoformat()] or r[-1:]
-                if not r or heard(ais, code, span[0], span[1]):
+                if not r or heard(ais, code, span[0], span[1], span[2], span[3]):
                     continue
                 rows += r
                 n_kept += 1
