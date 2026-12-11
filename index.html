@@ -843,7 +843,7 @@
         gfw && heard ? `AIS on ${fmtTime(p.last_seen_utc)}: ${status || 'no status'}` : '',
         gfw && d.raw ? `Heading to ${d.next}${d.from ? ' (from ' + d.from + ')' : ''}` : ''].filter(Boolean).join('\n');
       return `<tr data-id="${esc(v.id)}" class="${v.id === selectedId ? 'sel' : ''}">
-        <td class="idc">${esc(v.id)}${(st => st && st.sp ? `<div class="sub jp" title="Joining port">Join: ${esc(tcase(st.sp))}</div>` : '')((v._stints || []).filter(x => !isNaN(x.start) && x.start <= Date.now()).slice(-1)[0])}</td>
+        <td class="idc">${esc(v.id)}${(st => st && st.sp ? `<div class="sub jp" title="Start port">Start: ${esc(tcase(st.sp))}</div>` : '')((v._stints || []).filter(x => !isNaN(x.start) && x.start <= Date.now()).slice(-1)[0])}</td>
         <td><div class="vn">${v.category ? `<i class="dot" style="background:${catColor(v.category)}" title="${esc(v.category)}"></i>` : ''}${esc(v.vessel_name)}</div>
             <div class="sub">${esc(v.company || '')}</div>${periodHTML(v, a, 'show-s')}</td>
         <td class="nowrap" title="${esc(seenTip)}"><i class="dot ${v._state}"></i>${pp ? esc(age(new Date(pp.t).toISOString())) : '<span class="sub">none</span>'}</td>
@@ -1204,7 +1204,7 @@
       ['Flag', flagOf(v.mmsi)], ['Type', typeText(q.ship_type)],
       ['Size', q.length_m ? `${q.length_m} × ${q.beam_m} m` : ''], ['Draught', q.draught_m ? `${q.draught_m} m` : ''],
       ['Call sign', q.callsign], ['IMO / MMSI', [v.imo, v.mmsi].filter(Boolean).join(' / ')],
-      ['Joined', (st => st ? `${dShort(st.start)} ${new Date(st.start).getUTCFullYear()} · ${st.sp ? tcase(st.sp) : 'port not set'}` : '')((v._stints || []).filter(x => !isNaN(x.start) && x.start <= Date.now()).slice(-1)[0])],
+      ['Start', (st => st ? `${dShort(st.start)} ${new Date(st.start).getUTCFullYear()} · ${st.sp ? tcase(st.sp) : 'port not set'}` : '')((v._stints || []).filter(x => !isNaN(x.start) && x.start <= Date.now()).slice(-1)[0])],
       ['Next port', (d => d.raw ? d.next + (d.from ? ' (from ' + d.from + ')' : '') + (d.next !== d.raw ? ' · AIS: ' + d.raw : '') : '')(destination(q.destination))], ['ETA (AIS)', q.eta],
       ['Last seen', q.last_seen_utc ? `${fmtTime(q.last_seen_utc)} SGT (${age(q.last_seen_utc)})` : 'none'],
       ...(GFWL[v.id] ? [['Last port visit', `${gfwLeft(GFWL[v.id])} (port visit · Global Fishing Watch, a few days behind)`]] : []),
