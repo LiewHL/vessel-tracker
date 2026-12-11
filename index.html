@@ -183,7 +183,6 @@
   .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; vertical-align:middle; flex:none; }
   .fresh{background:var(--fresh)} .stale{background:var(--stale)} .old{background:var(--old)} .none{background:var(--none)}
   .nowrap { white-space:nowrap; }
-  .lsc .gn { white-space:normal; }
   .mono { font-variant-numeric:tabular-nums; }
   .vf { text-decoration:none; font-weight:600; white-space:nowrap; }
   .hide-s { }
@@ -616,7 +615,6 @@
   const tcase = x => String(x || '').toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase());
   const gfwPort = g => { const np = nearestPort(g.latitude, g.longitude); return g.port ? tcase(g.port) + (np && np.country ? ', ' + np.country : '') : np ? np.name : 'port'; };
   const gfwLeft = g => `Left ${gfwPort(g)} ${fmtTime(new Date(g.t).toISOString())} SGT`;
-  const gfwNote = id => { const g = posOf(id); return g && g.gfw ? gfwLeft(g) : ''; };
   function tiles(map) {
     if (hasGfw && map.attributionControl && map.attributionControl.addAttribution) map.attributionControl.addAttribution('Port visits: Global Fishing Watch');
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom:12, attribution:'Tiles © Esri — Esri, HERE, Garmin, USGS, NGA, and other contributors' }).addTo(map);
@@ -829,19 +827,25 @@
       <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Period progress"><i style="width:${pct}%"></i>${marks()}</div></div>`;
   }
   function rowHTML(v) {
-      const p = latest[v.id] || {}, a = period(v), pp = posOf(v.id), gn = gfwNote(v.id);
+      const p = latest[v.id] || {}, a = period(v), pp = posOf(v.id), gfw = !!(pp && pp.gfw);
       const status = [p.nav_status, p.speed_kn != null ? p.speed_kn + ' kn' : ''].filter(Boolean).join(' · ');
+      const d = destination(p.destination), heard = p.last_seen_utc ? `${fmtTime(p.last_seen_utc)} SGT (${age(p.last_seen_utc)})` : '';
+      const seenTip = [gfw ? `Latest: ${gfwLeft(pp).replace(/^Left/, 'left')} (port visit · Global Fishing Watch, a few days behind)` : '',
+        'AIS: ' + (heard ? 'last heard ' + heard : 'not heard yet'),
+        pp ? `Time on board now ~${shipTime(pp.longitude)}` : ''].filter(Boolean).join('\n');
+      const placeTip = !pp ? '' : [gfw ? `Port visit · Global Fishing Watch (a few days behind)` : 'AIS position',
+        coord(pp.latitude, pp.longitude),
+        gfw && heard ? `AIS on ${fmtTime(p.last_seen_utc)}: ${status || 'no status'}` : '',
+        gfw && d.raw ? `Heading to ${d.next}${d.from ? ' (from ' + d.from + ')' : ''}` : ''].filter(Boolean).join('\n');
       return `<tr data-id="${esc(v.id)}" class="${v.id === selectedId ? 'sel' : ''}">
         <td class="idc">${esc(v.id)}${(st => st && st.sp ? `<div class="sub jp" title="Joining port">Join: ${esc(tcase(st.sp))}</div>` : '')((v._stints || []).filter(x => !isNaN(x.start) && x.start <= Date.now()).slice(-1)[0])}</td>
         <td><div class="vn">${v.category ? `<i class="dot" style="background:${catColor(v.category)}" title="${esc(v.category)}"></i>` : ''}${esc(v.vessel_name)}</div>
             <div class="sub">${esc([v.company, v.category].filter(Boolean).join(' · '))}</div>${periodHTML(v, a, 'show-s')}</td>
-        <td class="nowrap lsc"><i class="dot ${v._state}"></i>${p.last_seen_utc ? esc(age(p.last_seen_utc)) : '<span class="sub">none</span>'}${gn ? `<div class="sub gn" title="Last port visit from Global Fishing Watch (a few days behind); not heard on AIS since">${esc(gn)}</div>` : ''}
-            ${p.last_seen_utc ? `<div class="sub">${esc(fmtTime(p.last_seen_utc))}</div>` : ''}
-            ${p.longitude != null ? `<div class="sub" title="Approximate ship time (nautical time zone)">Ship ~${esc(shipTime(p.longitude))}</div>` : ''}</td>
-        <td>${pp ? esc(v._place || coord(pp.latitude, pp.longitude)) : '<span class="sub">—</span>'}
-            ${destHTML(p.destination)}
-            ${status ? `<div class="sub show-s">${esc(status)}</div>` : ''}</td>
-        <td class="hide-s sub">${esc(status) || '—'}</td>
+        <td class="nowrap" title="${esc(seenTip)}"><i class="dot ${v._state}"></i>${pp ? esc(age(new Date(pp.t).toISOString())) : '<span class="sub">none</span>'}</td>
+        <td title="${esc(placeTip)}">${pp ? esc(gfw ? 'Left ' + gfwPort(pp) : v._place || coord(pp.latitude, pp.longitude)) : '<span class="sub">—</span>'}
+            ${gfw ? '' : destHTML(p.destination)}
+            ${status && !gfw ? `<div class="sub show-s">${esc(status)}</div>` : ''}</td>
+        <td class="hide-s sub" title="${esc(gfw ? placeTip : '')}">${gfw ? '—' : esc(status) || '—'}</td>
         <td class="hide-s">${periodHTML(v, a) || '<span class="sub">—</span>'}</td>
         <td>${v.imo ? `<a class="vf" href="https://www.vesselfinder.com/vessels/details/${encodeURIComponent(v.imo)}" target="_blank" rel="noopener" title="Open in VesselFinder" aria-label="Open ${esc(v.vessel_name)} in VesselFinder">↗</a>` : ''}${p.latitude != null ? ` <a class="vf" href="${windyUrl(p)}" target="_blank" rel="noopener" title="Weather at the ship (Windy)" aria-label="Weather at ${esc(v.vessel_name)}">☁</a>` : ''}</td>
       </tr>`;
@@ -1498,8 +1502,8 @@
       const p = latest[v.id] || {}, pp = posOf(v.id);
       v.category = (v.category || '').trim();
       if (v.category && !catOrder.includes(v.category)) catOrder.push(v.category);
-      v._state = stateOf(p.last_seen_utc);
-      v._age = p.last_seen_utc ? Date.now() - new Date(p.last_seen_utc).getTime() : Infinity;
+      v._state = stateOf(pp ? new Date(pp.t).toISOString() : '');
+      v._age = pp ? Date.now() - pp.t : Infinity;
       v._place = pp ? placeLabel(pp.latitude, pp.longitude) : '';
       v._speed = p.speed_kn ?? -1;
       v._att = period(v).n;
