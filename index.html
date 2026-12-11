@@ -183,6 +183,7 @@
   .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; vertical-align:middle; flex:none; }
   .fresh{background:var(--fresh)} .stale{background:var(--stale)} .old{background:var(--old)} .none{background:var(--none)}
   .nowrap { white-space:nowrap; }
+  .lsc .gn { white-space:normal; }
   .mono { font-variant-numeric:tabular-nums; }
   .vf { text-decoration:none; font-weight:600; white-space:nowrap; }
   .hide-s { }
@@ -834,7 +835,7 @@
         <td class="idc">${esc(v.id)}${(st => st && st.sp ? `<div class="sub jp" title="Joining port">Join: ${esc(tcase(st.sp))}</div>` : '')((v._stints || []).filter(x => !isNaN(x.start) && x.start <= Date.now()).slice(-1)[0])}</td>
         <td><div class="vn">${v.category ? `<i class="dot" style="background:${catColor(v.category)}" title="${esc(v.category)}"></i>` : ''}${esc(v.vessel_name)}</div>
             <div class="sub">${esc([v.company, v.category].filter(Boolean).join(' · '))}</div>${periodHTML(v, a, 'show-s')}</td>
-        <td class="nowrap"><i class="dot ${v._state}"></i>${p.last_seen_utc ? esc(age(p.last_seen_utc)) : '<span class="sub">none</span>'}${gn ? `<div class="sub" title="Last port visit from Global Fishing Watch (a few days behind); not heard on AIS since">${esc(gn)}</div>` : ''}
+        <td class="nowrap lsc"><i class="dot ${v._state}"></i>${p.last_seen_utc ? esc(age(p.last_seen_utc)) : '<span class="sub">none</span>'}${gn ? `<div class="sub gn" title="Last port visit from Global Fishing Watch (a few days behind); not heard on AIS since">${esc(gn)}</div>` : ''}
             ${p.last_seen_utc ? `<div class="sub">${esc(fmtTime(p.last_seen_utc))}</div>` : ''}
             ${p.longitude != null ? `<div class="sub" title="Approximate ship time (nautical time zone)">Ship ~${esc(shipTime(p.longitude))}</div>` : ''}</td>
         <td>${pp ? esc(v._place || coord(pp.latitude, pp.longitude)) : '<span class="sub">—</span>'}
