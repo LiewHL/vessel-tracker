@@ -114,7 +114,7 @@ def completion_date(stints):
     return None
 
 
-STAFF_CODE = re.compile(r"[A-Za-z]+-[A-Za-z]+(\d{1,3})")
+STAFF_CODE = re.compile(r"[A-Za-z]+-[A-Za-z0-9]*[A-Za-z](\d{1,3})")
 
 
 def staff_of(code):

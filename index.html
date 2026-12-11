@@ -1303,7 +1303,7 @@
     }
     return null;
   }
-  const staffOf = id => { const m = /^[A-Za-z]+-[A-Za-z]+(\d{1,3})$/.exec(String(id || '').trim()); return m ? 'S' + parseInt(m[1], 10) : ''; };
+  const staffOf = id => { const m = /^[A-Za-z]+-[A-Za-z0-9]*[A-Za-z](\d{1,3})$/.exec(String(id || '').trim()); return m ? 'S' + parseInt(m[1], 10) : ''; };
   function compRange(p) {
     const today = dParse(sgtDate(Date.now())), t = new Date(today), y = t.getUTCFullYear(), m = t.getUTCMonth(), q = Math.floor(m / 3) * 3;
     const R = { m:[Date.UTC(y, m, 1), Date.UTC(y, m + 1, 0), 'this month'], lm:[Date.UTC(y, m - 1, 1), Date.UTC(y, m, 0), 'last month'],
