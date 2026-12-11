@@ -833,10 +833,12 @@
       const p = latest[v.id] || {}, a = period(v), pp = posOf(v.id), gfw = !!(pp && pp.gfw);
       const status = [p.nav_status, p.speed_kn != null ? p.speed_kn + ' kn' : ''].filter(Boolean).join(' · ');
       const d = destination(p.destination), heard = p.last_seen_utc ? `${fmtTime(p.last_seen_utc)} SGT (${age(p.last_seen_utc)})` : '';
-      const seenTip = [gfw ? `Latest: ${gfwLeft(pp).replace(/^Left/, 'left')} (port visit)\nGlobal Fishing Watch (a few days behind)` : '',
-        'AIS: ' + (heard ? 'last heard ' + heard : 'not heard yet'),
-        pp ? `Time on board now ~${shipTime(pp.longitude)}` : ''].filter(Boolean).join('\n');
-      const placeTip = !pp ? '' : [gfw ? 'Port visit\nGlobal Fishing Watch (a few days behind)' : 'AIS position',
+      const src = gfw ? 'Source: Global Fishing Watch (a few days behind)' : 'Source: AIS';
+      const seenTip = (!pp ? ['No position yet', 'AIS: not heard yet']
+        : gfw ? [`Latest: ${gfwLeft(pp).replace(/^Left/, 'left')} (port visit)`, src, 'AIS: ' + (heard ? 'last heard ' + heard : 'not heard yet')]
+        : [`Latest: ${v._place || coord(pp.latitude, pp.longitude)} ${heard}`, src])
+        .concat(pp ? [`Time on board now ~${shipTime(pp.longitude)}`] : []).join('\n');
+      const placeTip = !pp ? '' : [gfw ? 'Port visit' : 'Position', src,
         coord(pp.latitude, pp.longitude),
         gfw && heard ? `AIS on ${fmtTime(p.last_seen_utc)}: ${status || 'no status'}` : '',
         gfw && d.raw ? `Heading to ${d.next}${d.from ? ' (from ' + d.from + ')' : ''}` : ''].filter(Boolean).join('\n');
