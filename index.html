@@ -177,6 +177,7 @@
   .gbtn .dot { margin-right:0; }
   table.ships tbody tr.sel { background:var(--sel); box-shadow:inset 3px 0 0 var(--accent); }
   .idc { font-weight:700; white-space:nowrap; }
+  .idc .jp { font-weight:400; }
   .vn { font-weight:600; }
   .sub { color:var(--muted); font-size:11px; }
   .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; vertical-align:middle; flex:none; }
@@ -830,7 +831,7 @@
       const p = latest[v.id] || {}, a = period(v), pp = posOf(v.id), gn = gfwNote(v.id);
       const status = [p.nav_status, p.speed_kn != null ? p.speed_kn + ' kn' : ''].filter(Boolean).join(' · ');
       return `<tr data-id="${esc(v.id)}" class="${v.id === selectedId ? 'sel' : ''}">
-        <td class="idc">${esc(v.id)}</td>
+        <td class="idc">${esc(v.id)}${(st => st && st.sp ? `<div class="sub jp" title="Joining port">${esc(tcase(st.sp))}</div>` : '')((v._stints || []).filter(x => !isNaN(x.start) && x.start <= Date.now()).slice(-1)[0])}</td>
         <td><div class="vn">${v.category ? `<i class="dot" style="background:${catColor(v.category)}" title="${esc(v.category)}"></i>` : ''}${esc(v.vessel_name)}</div>
             <div class="sub">${esc([v.company, v.category].filter(Boolean).join(' · '))}</div>${periodHTML(v, a, 'show-s')}</td>
         <td class="nowrap"><i class="dot ${v._state}"></i>${p.last_seen_utc ? esc(age(p.last_seen_utc)) : '<span class="sub">none</span>'}${gn ? `<div class="sub" title="Last port visit from Global Fishing Watch (a few days behind); not heard on AIS since">${esc(gn)}</div>` : ''}
