@@ -1040,7 +1040,7 @@
       const q0 = latest[v.id] || {}, q = posOf(v.id); if (!q || hiddenCats.has(catOf(v))) return;
       const gf = q.gfw;
       p.markers[v.id] = L.circleMarker([q.latitude, q.longitude], { radius:v.id === selectedId ? 9 : 7, color:gf ? dotColor(v) : '#fff', weight:gf ? 3 : 2, fillColor:gf ? '#fff' : dotColor(v), fillOpacity:1 })
-        .bindTooltip(`<b>${esc(v.id)}</b> · ${esc(v.vessel_name)}${v.category ? '<br>' + esc(v.category) : ''}<br>${esc(v._place)}${gf ? '<br><b>' + esc(gfwLeft(q)) + '</b><br><i>port visit · Global Fishing Watch (a few days behind)</i>' : ''}<br>${esc(fmtTime(new Date(q.t).toISOString()))} SGT (${esc(age(new Date(q.t).toISOString()))})${gf ? '<br>AIS: ' + esc(q0.last_seen_utc ? 'last heard ' + age(q0.last_seen_utc) : 'not heard yet') : ''}<br>Ship time ~${esc(shipTime(q.longitude))}${wxText(v.id) ? '<br>' + esc(wxText(v.id)) : ''}`, { direction:'top' })
+        .bindTooltip(`<b>${esc(v.id)}</b> · ${esc(v.vessel_name)}${v.category ? '<br>' + esc(v.category) : ''}<br><b>${esc(gf ? 'Left ' + gfwPort(q) : v._place)}</b><br>Latest: ${esc(fmtTime(new Date(q.t).toISOString()))} SGT (${esc(age(new Date(q.t).toISOString()))})${gf ? ' (port visit)' : ''}<br>Source: ${gf ? 'Global Fishing Watch (a few days behind)' : 'AIS'}${gf ? '<br>AIS: ' + esc(q0.last_seen_utc ? `last heard ${fmtTime(q0.last_seen_utc)} SGT (${age(q0.last_seen_utc)})` : 'not heard yet') : ''}<br>Time on board now ~${esc(shipTime(q.longitude))}${wxText(v.id) ? '<br>' + esc(wxText(v.id)) : ''}`, { direction:'top' })
         .on('click', () => select(v.id)).addTo(m);
     });
     const leg = document.createElement('div'); leg.className = 'tinfo'; leg.setAttribute('aria-label', 'Legend');
