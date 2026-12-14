@@ -19,7 +19,7 @@ from insights import (
 )
 from common import (
     DATA_DIR, LATEST, REPORT_INDEX, REPORTS_DIR, REQUIRED_DAYS, completion_date, period_info, freshness, haversine_nm, load_roster,
-    now_utc, parse_iso, place_label, places_visited, read_json, read_positions, read_positions_all, gfw_credit,
+    now_utc, parse_iso, place_label, nearest_port, places_visited, read_json, read_positions, read_positions_all, gfw_credit,
     write_json, staff_of,
 )
 
@@ -79,6 +79,21 @@ def _fnum(v):
         return None
 
 
+def gfw_port(f):
+    """'Yangshan, China' for a Global Fishing Watch port-visit fix."""
+    np_ = nearest_port(f["lat"], f["lon"])
+    name = (f.get("port") or "").strip().title()
+    if name:
+        return f"{name}, {np_[1]}" if np_ and np_[1] and np_[1].lower() != name.lower() else name
+    return np_[0] if np_ else "port"
+
+
+def start_port(v, day):
+    """Start port of the period running on `day` (latest period already started)."""
+    st = [x for x in v.get("stints", []) if x.get("start") and x["start"] <= day]
+    return (st[-1].get("start_port") or "").strip().title() if st else ""
+
+
 def load_fixes(positions):
     by_id = defaultdict(list)
     for p in positions:
@@ -89,6 +104,7 @@ def load_fixes(positions):
         by_id[p.get("id", "")].append({
             "t": t, "lat": lat, "lon": lon, "speed_kn": _fnum(p.get("speed_kn")),
             "nav_status": p.get("nav_status", ""), "destination": p.get("destination", ""), "src": p.get("src", ""),
+            "port": p.get("port", ""),
         })
     for fixes in by_id.values():
         fixes.sort(key=lambda f: f["t"])
@@ -173,6 +189,10 @@ def build(kind="weekly", ref=None, month=None):
                 last = own[-1] if own else None
         else:
             last = own[-1] if own else None
+        ais_last = last
+        gfw_fix = next((f for f in reversed(history) if f.get("src") == "gfw"), None)
+        if gfw_fix and (not last or last.get("t") is None or gfw_fix["t"] > last["t"]):
+            last = gfw_fix
         seen = last["t"] if last else None
         state = freshness(seen, as_of)
         counts[state] += 1
@@ -186,7 +206,8 @@ def build(kind="weekly", ref=None, month=None):
             follow_up.append(v)
         calls = [c for c in port_calls(history) if c["end"] >= start and c["start"] <= as_of]
         rows.append({
-            "v": v, "last": last, "seen": seen, "state": state, "track": track, "heard": bool(in_period),
+            "v": v, "last": last, "seen": seen, "state": state, "ais": ais_last,
+            "gfw": bool(last and last.get("src") == "gfw"), "track": track, "heard": bool(in_period),
             "last_any": history[-1] if history else None,
             "dist": dist, "days": days_heard, "prog": prog_text, "pct": prog_pct,
             "first": in_period[0] if in_period else None,
@@ -502,17 +523,27 @@ def render_html(kind, rows, counts, follow_up, period, as_of, generated, ndays,
                 "track": [[f["lat"], f["lon"]] for f in r["track"]],
                 "parts": track_parts(r["track"]),
             })
+        gf, ais = r.get("gfw"), r.get("ais")
         motion = []
-        if has_pos and last.get("nav_status"):
+        if gf and ais and ais.get("t"):
+            am = [x for x in (ais.get("nav_status"), f"{ais['speed_kn']} kn" if ais.get("speed_kn") is not None else "") if x]
+            motion.append(f"AIS on {fmt_sgt(ais['t'])} SGT: {' · '.join(am) or 'no status'}"
+                          + (f" → {destination_text(ais['destination'])}" if ais.get("destination") else ""))
+        if has_pos and not gf and last.get("nav_status"):
             motion.append(last["nav_status"])
-        if has_pos and last.get("speed_kn") is not None:
+        if has_pos and not gf and last.get("speed_kn") is not None:
             motion.append(f"{last['speed_kn']} kn")
-        if has_pos and last.get("destination"):
+        if has_pos and not gf and last.get("destination"):
             motion.append(f"→ next port {destination_text(last['destination'])}")
-        place = place_label(last["lat"], last["lon"]) if has_pos else ""
+        place = ("Left " + gfw_port(last) if gf else place_label(last["lat"], last["lon"])) if has_pos else ""
+        source = ("Source: Global Fishing Watch port visit (a few days behind)" if gf else "Source: AIS") if has_pos else ""
+        ais_note = (f"AIS: last heard {fmt_sgt(ais['t'])} SGT ({age_text(ais['t'], as_of)})" if ais and ais.get("t")
+                    else "AIS: not heard yet") if gf else ""
+        sport = start_port(v, as_of.astimezone(SGT).date())
         link = (f'<a href="https://www.vesselfinder.com/vessels/details/{e(v["imo"])}">IMO {e(v["imo"])}</a>'
                 if v.get("imo") else "—")
-        seen_sub = f"{e(fmt_sgt(seen))} SGT · {e(age_text(seen, as_of))}" if seen else "&nbsp;"
+        seen_sub = (f"{e(fmt_sgt(seen))} SGT · {e(age_text(seen, as_of))}<div>{e(source)}</div>"
+                    + (f"<div>{e(ais_note)}</div>" if ais_note else "")) if seen else "&nbsp;"
         visited = ctry.ports_in_order(r["visits"])
         extra = f"<td>{e(' → '.join(visited)) if visited else '<span class=sub>None within 30 nm of a port</span>' if r['track'] else '—'}</td>"
         map_btn = (f'<button type="button" class="vbtn" data-id="{e(v["id"])}" title="Show on map">Map</button>'
@@ -522,7 +553,8 @@ def render_html(kind, rows, counts, follow_up, period, as_of, generated, ndays,
         export_rows.append({
             "Code": v["id"], "IF": staff_of(v["id"]) or "", "Category": cat, "Vessel": v["vessel_name"], "Company": v.get("company", ""),
             "IMO": v.get("imo", ""), "Period": r["prog"], "Status": LABEL[r["state"]],
-            "Last position (SGT)": fmt_sgt(seen) if seen else "", "Position": pos if has_pos else "", "Place": place,
+            "Last position (SGT)": fmt_sgt(seen) if seen else "", "Source": "GFW port visit" if gf else ("AIS" if has_pos else ""),
+            "Position": pos if has_pos else "", "Place": place, "Start port": sport,
             f"Days heard this {w}": r["days"], f"Port calls this {w}": len(r["calls"]),
             "Countries visited (to date)": ", ".join(ctry.country_names(r["visits_all"])),
             "ASEAN (incl. Singapore)": ", ".join(aci["ASEAN"]), "China (incl. HK, Macao)": ", ".join(aci["China"]),
@@ -534,15 +566,16 @@ def render_html(kind, rows, counts, follow_up, period, as_of, generated, ndays,
         places_txt = " → ".join(visited) if visited else ("No port calls" if r["track"] else "—")
         g["rows"].append(f"""
       <details class="ship" data-id="{e(v['id'])}">
-        <summary><span class="dot {r['state']}"></span><b>{e(v['id'])}</b>&nbsp;{e(v['vessel_name'])}
+        <summary><span class="dot {r['state']}"></span><b>{e(v['id'])}</b>{(' <span class="sub">(Start: ' + e(sport) + ')</span>') if sport else ''}&nbsp;{e(v['vessel_name'])}
           <span class="sub">· {e(short_seen)}{(' · ' + e(place)) if place else ''}</span>
           <span class="sp"></span>{map_btn}</summary>
         <dl class="kv">
           <dt>IF</dt><dd>{e(staff_of(v['id']) or '—')}</dd>
           <dt>Company</dt><dd>{e(v.get('company', '')) or '—'} · {link}</dd>
+          <dt>Start</dt><dd>{e(sport) or '—'}</dd>
           <dt>Period</dt><dd>{e(r['prog'])}</dd>
           <dt>{e(last_head)}</dt><dd><span class="dot {r['state']}"></span>{e(LABEL[r['state']])}<div class="sub">{seen_sub}</div></dd>
-          <dt>Position</dt><dd><span class="mono">{e(pos)}</span>{('<div>' + e(place) + '</div>') if place else ''}<div class="sub">{e(' · '.join(motion))}</div></dd>
+          <dt>Position</dt><dd><span class="mono">{e(pos)}</span>{('<div>' + e(place) + '</div>') if place else ''}<div class="sub">{e(' · '.join(motion)) or ('—' if gf else '')}</div></dd>
           <dt>Port calls this {w}</dt><dd>{e(places_txt)}</dd>
           <dt>Logged this {w}</dt><dd>{r['days']}/{ndays} days heard · {len(r['track'])} positions · {r['dist']:.0f} nm</dd>
         </dl>
