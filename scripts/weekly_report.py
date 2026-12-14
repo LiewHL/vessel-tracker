@@ -698,8 +698,12 @@ def render_html(kind, rows, counts, follow_up, period, as_of, generated, ndays,
   main {{ max-width:1680px; margin:0 auto; padding:24px 16px 48px; }}
   /* wide screens: map on the left (stays in view), details on the right; lower tables side by side */
   .cols, .cols2 {{ display:grid; grid-template-columns:minmax(0,1fr); gap:0 16px; }}
+  .cdiv {{ display:none; }}
   @media (min-width:1100px) {{
-    .cols {{ grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); align-items:start; }}
+    .cols {{ grid-template-columns:minmax(0,var(--fl,1.25fr)) 10px minmax(0,1fr); gap:0 6px; align-items:start; }}
+    .cdiv {{ display:block !important; align-self:stretch; cursor:col-resize; border-radius:5px; touch-action:none; }}
+    .cdiv:hover, .cdiv.on {{ background:color-mix(in srgb, var(--accent) 25%, transparent); }}
+    .cdiv::after {{ content:''; display:block; position:sticky; top:40vh; margin:0 auto; width:3px; height:44px; border-radius:2px; background:var(--line); }}
     .colL {{ position:sticky; top:12px; }}
     #map {{ height:min(68vh, 620px) !important; }}
     .cols2 {{ grid-template-columns:repeat(auto-fit, minmax(480px, 1fr)); align-items:start; }}
@@ -795,6 +799,7 @@ def render_html(kind, rows, counts, follow_up, period, as_of, generated, ndays,
   </div>
   <div id="map"></div></section>
   </div>
+  <div class="cdiv" title="Drag to resize · double-click to reset"></div>
   <div class="colR">
   {'' if not groups_html else f"""<section><h2>Ship details</h2>
   <p class="sub" style="margin-top:-6px">Open a category, then a ship for its details. "Map" shows the ship on the map.</p>
@@ -906,6 +911,23 @@ def render_html(kind, rows, counts, follow_up, period, as_of, generated, ndays,
       o.mk.openTooltip();
     }}));
   }} catch (err) {{ document.getElementById('map').textContent = 'Map could not load.'; }}
+  // Drag the divider between the map and the ship details (remembered in this browser)
+  (() => {{
+    const cols = document.querySelector('.cols'), dv = document.querySelector('.cdiv');
+    if (!cols || !dv) return;
+    const set = pct => {{ if (pct) cols.style.setProperty('--fl', pct + '%'); else cols.style.removeProperty('--fl'); window.dispatchEvent(new Event('resize')); }};
+    let saved = null; try {{ saved = parseFloat(localStorage.getItem('rep-split')); }} catch (e) {{}}
+    if (saved) set(saved);
+    dv.addEventListener('dblclick', () => {{ set(0); try {{ localStorage.removeItem('rep-split'); }} catch (e) {{}} }});
+    dv.addEventListener('pointerdown', ev => {{
+      ev.preventDefault(); dv.setPointerCapture(ev.pointerId); dv.classList.add('on');
+      let pct = 0;
+      const move = e => {{ const r = cols.getBoundingClientRect(); pct = Math.min(80, Math.max(25, (e.clientX - r.left) / r.width * 100)); set(pct.toFixed(1)); }};
+      const up = () => {{ dv.removeEventListener('pointermove', move); dv.removeEventListener('pointerup', up); dv.classList.remove('on');
+        if (pct) try {{ localStorage.setItem('rep-split', pct.toFixed(1)); }} catch (e) {{}} }};
+      dv.addEventListener('pointermove', move); dv.addEventListener('pointerup', up);
+    }});
+  }})();
   // Printing / Save as PDF shows every category
   window.addEventListener('beforeprint', () => document.querySelectorAll('details').forEach(d => {{ d.dataset.was = d.open; d.open = true; }}));
   window.addEventListener('afterprint', () => document.querySelectorAll('details').forEach(d => {{ d.open = d.dataset.was === 'true'; }}));
