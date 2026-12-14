@@ -21,9 +21,10 @@ CSS = """
   main { max-width:1680px; margin:0 auto; padding:24px 16px 48px; }
   h1 { font-size:22px; margin:0 0 4px; } h2 { font-size:16px; margin:0 0 10px; }
   .meta, .sub { color:var(--muted); } .sub { font-size:12px; } .meta { margin-bottom:16px; }
-  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:16px; }
-  .kpi { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
-  .kpi b { display:block; font-size:24px; } .kpi span { color:var(--muted); font-size:12px; }
+  .topbar { display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; margin:-6px 0 14px; } .topbar .ldbar { margin:0; }
+  .kpis { display:flex; flex-wrap:wrap; gap:6px; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:7px; padding:3px 10px; font-size:13px; white-space:nowrap; }
+  .kpi b { font-size:15px; } .kpi span { color:var(--muted); }
   section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:16px; }
   .cols { display:grid; gap:16px; } @media (min-width:1100px) { .cols { grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); align-items:start; } .cols > section:first-child { position:sticky; top:12px; } }
   .cmap { height:min(62vh,560px); border-radius:8px; }
@@ -66,15 +67,15 @@ def main():
     n, done, exp, c = acicomp.counts(g)
     rows = [{"Code": x["v"]["id"], "Vessel": x["v"]["vessel_name"], "Category": (x["v"].get("category") or "").strip()}
             for x in g["items"]]
-    kpis = "".join(f'<div class="kpi"><b>{k}</b><span>{e(t)}</span></div>' for k, t in
+    kpis = "".join(f'<span class="kpi"><b>{k}</b> <span>{e(t)}</span></span>' for k, t in
                    [(n, "Completing in range"), (done, "Completed"), (exp, "Expected"), (c["Any"], "Visited ACI")])
     tag = f"{now.astimezone(SGT):%Y-%m-%d-%H%M}"
     page = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ACI &amp; completion</title><style>{CSS}{idtools.CSS}</style></head>
 <body><main><h1>ACI &amp; completion</h1><div class="meta">{e(period)} · Generated {now.astimezone(SGT):%d %b %Y %H:%M} SGT</div>
-{idtools.block(rows, idtools.export_name(f"aci-completion-{tag}"), [acicomp.sheet(g)])}
-<div class="kpis">{kpis}</div>{acicomp.section(g, label, category_colours(roster))}</main></body></html>"""
+<div class="topbar">{idtools.block(rows, idtools.export_name(f"aci-completion-{tag}"), [acicomp.sheet(g)])}
+<div class="kpis">{kpis}</div></div>{acicomp.section(g, label, category_colours(roster))}</main></body></html>"""
     os.makedirs(REPORTS_DIR, exist_ok=True)
     fname = f"aci-{tag}.html"
     with open(os.path.join(REPORTS_DIR, fname), "w", encoding="utf-8") as f:

@@ -683,7 +683,7 @@ def render_html(kind, rows, counts, follow_up, period, as_of, generated, ndays,
         groups_html = ""
         side_sections += timeline + "".join(lower_sections)
         timeline, lower_sections = "", []
-    kpi_html = "".join(f'<div class="kpi"><b style="color:var(--{c})">{n}</b><span>{e(l)}</span></div>' for n, l, c in kpis)
+    kpi_html = "".join(f'<span class="kpi"><b style="color:var(--{c})">{n}</b> <span>{e(l)}</span></span>' for n, l, c in kpis)
 
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -707,15 +707,16 @@ def render_html(kind, rows, counts, follow_up, period, as_of, generated, ndays,
     .colL {{ position:sticky; top:12px; }}
     #map {{ height:min(68vh, 620px) !important; }}
     .cols2 {{ grid-template-columns:repeat(auto-fit, minmax(480px, 1fr)); align-items:start; }}
-    .kpis {{ grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); }}
   }}
   h1 {{ font-size:22px; margin:0 0 4px; }}
   h2 {{ font-size:16px; margin:0 0 10px; }}
   .meta {{ color:var(--muted); margin-bottom:18px; }}
-  .kpis {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:16px; }}
-  .kpi {{ background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }}
-  .kpi b {{ display:block; font-size:24px; }}
-  .kpi span {{ color:var(--muted); font-size:12px; }}
+  .topbar {{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; margin:-6px 0 14px; }}
+  .topbar .ldbar {{ margin:0; }}
+  .kpis {{ display:flex; flex-wrap:wrap; gap:6px; }}
+  .kpi {{ background:var(--card); border:1px solid var(--line); border-radius:7px; padding:3px 10px; font-size:13px; white-space:nowrap; }}
+  .kpi b {{ font-size:15px; }}
+  .kpi span {{ color:var(--muted); }}
   section {{ background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:16px; }}
   .callout {{ border-left:4px solid var(--old); }}
   #map {{ height:380px; border-radius:8px; }}
@@ -782,8 +783,8 @@ def render_html(kind, rows, counts, follow_up, period, as_of, generated, ndays,
 <body><main>
   <h1>{e(title)}</h1>
   <div class="meta">Period {e(period)} · Generated {e(fmt_sgt(generated))} SGT{(' · ' + status_note) if status_note else ''}</div>
-  {idtools.block(export_rows, idtools.export_name(f"{kind}-report-{as_of.astimezone(SGT):%Y-%m-%d}"), ctx.get("sheets", []))}
-  <div class="kpis">{kpi_html}</div>
+  <div class="topbar">{idtools.block(export_rows, idtools.export_name(f"{kind}-report-{as_of.astimezone(SGT):%Y-%m-%d}"), ctx.get("sheets", []))}
+  <div class="kpis">{kpi_html}</div></div>
   {follow}
   <div class="cols">
   <div class="colL">
