@@ -1,7 +1,18 @@
 {
-  "last_run_utc": "2026-12-17T15:16:04Z",
+  "last_run_utc": "2026-12-17T16:11:44Z",
   "last_status": "ok",
   "history": [
+    {
+      "run_utc": "2026-12-17T16:11:44Z",
+      "status": "ok",
+      "trigger": "schedule",
+      "start_delay_min": 31.7,
+      "listen_minutes": 15.0,
+      "vessels_tracked": 8,
+      "vessels_heard": 2,
+      "messages": 1,
+      "reconnects": 0
+    },
     {
       "run_utc": "2026-12-17T15:16:04Z",
       "status": "ok",
@@ -2630,17 +2641,6 @@
       "vessels_heard": 1,
       "messages": 2,
       "reconnects": 5
-    },
-    {
-      "run_utc": "2026-12-07T16:11:16Z",
-      "status": "ok",
-      "trigger": "schedule",
-      "start_delay_min": 31.3,
-      "listen_minutes": 15.0,
-      "vessels_tracked": 6,
-      "vessels_heard": 3,
-      "messages": 4,
-      "reconnects": 1
     }
   ]
 }
