@@ -1,7 +1,18 @@
 {
-  "last_run_utc": "2026-12-18T01:16:22Z",
-  "last_status": "ok: no ships heard this run",
+  "last_run_utc": "2026-12-18T02:16:48Z",
+  "last_status": "ok",
   "history": [
+    {
+      "run_utc": "2026-12-18T02:16:48Z",
+      "status": "ok",
+      "trigger": "cron",
+      "start_delay_min": 1.8,
+      "listen_minutes": 15.0,
+      "vessels_tracked": 8,
+      "vessels_heard": 2,
+      "messages": 3,
+      "reconnects": 0
+    },
     {
       "run_utc": "2026-12-18T01:16:22Z",
       "status": "ok: no ships heard this run",
@@ -2629,17 +2640,6 @@
       "vessels_tracked": 6,
       "vessels_heard": 2,
       "messages": 3,
-      "reconnects": 2
-    },
-    {
-      "run_utc": "2026-12-08T02:16:08Z",
-      "status": "ok: no ships heard this run",
-      "trigger": "cron",
-      "start_delay_min": 1.1,
-      "listen_minutes": 15.0,
-      "vessels_tracked": 6,
-      "vessels_heard": 0,
-      "messages": 0,
       "reconnects": 2
     }
   ]
