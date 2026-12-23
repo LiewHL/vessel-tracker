@@ -19,7 +19,7 @@ from insights import (
 )
 from common import (
     DATA_DIR, LATEST, REPORT_INDEX, REPORTS_DIR, REQUIRED_DAYS, completion_date, period_info, freshness, haversine_nm, load_roster,
-    now_utc, parse_iso, place_label, nearest_port, places_visited, read_json, read_positions, read_positions_all, gfw_credit,
+    now_utc, parse_iso, place_label, nearest_port, _ports, places_visited, read_json, read_positions, read_positions_all, gfw_credit,
     write_json, staff_of,
 )
 
@@ -91,7 +91,12 @@ def gfw_port(f):
 def start_port(v, day):
     """Start port of the period running on `day` (latest period already started)."""
     st = [x for x in v.get("stints", []) if x.get("start") and x["start"] <= day]
-    return (st[-1].get("start_port") or "").strip().title() if st else ""
+    name = (st[-1].get("start_port") or "").strip().title() if st else ""
+    if not name or "," in name:
+        return name
+    lands = {r[1] for r in _ports() if r[0].lower() == name.lower()}
+    land = lands.pop() if len(lands) == 1 else ""
+    return f"{name}, {land}" if land and land.lower() != name.lower() else name
 
 
 def load_fixes(positions):
