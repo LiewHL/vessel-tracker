@@ -93,13 +93,13 @@ def period_info(stints, today):
         info["status"] = "upcoming"
     elif cur["end"] is None or cur["end"] >= today:
         info["status"] = "onboard"
-        info["expected_end"] = today + timedelta(days=REQUIRED_DAYS - days + 1)
+        info["expected_end"] = today + timedelta(days=REQUIRED_DAYS - days)
     else:
         info["status"] = "paused"
         info["paused_since"] = cur["end"]
     if info["status"] in ("paused", "upcoming") and info["next_start"]:
         before = days
-        info["expected_end"] = info["next_start"] + timedelta(days=REQUIRED_DAYS - before)
+        info["expected_end"] = info["next_start"] + timedelta(days=REQUIRED_DAYS - before - 1)
     return info
 
 
@@ -109,7 +109,7 @@ def completion_date(stints):
         stop = st["end"]
         span = (stop - st["start"]).days + 1 if stop else None
         if span is None or span >= left:
-            return st["start"] + timedelta(days=left)
+            return st["start"] + timedelta(days=left - 1)
         left -= span
     return None
 

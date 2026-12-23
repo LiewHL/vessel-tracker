@@ -579,9 +579,9 @@
     const cur = started[started.length - 1];
     if (info.days >= REQ_DAYS) info.status = 'completed';
     else if (!cur) info.status = 'upcoming';
-    else if (isNaN(cur.end) || cur.end >= today) { info.status = 'onboard'; info.expectedEnd = today + (REQ_DAYS - info.days + 1) * DAY; }
+    else if (isNaN(cur.end) || cur.end >= today) { info.status = 'onboard'; info.expectedEnd = today + (REQ_DAYS - info.days) * DAY; }
     else { info.status = 'paused'; info.pausedSince = cur.end; }
-    if ((info.status === 'paused' || info.status === 'upcoming') && info.nextStart) info.expectedEnd = info.nextStart + (REQ_DAYS - info.days) * DAY;
+    if ((info.status === 'paused' || info.status === 'upcoming') && info.nextStart) info.expectedEnd = info.nextStart + (REQ_DAYS - info.days - 1) * DAY;
     return info;
   }
   function period(v) {
@@ -1300,7 +1300,7 @@
     let left = REQ_DAYS;
     for (const s of stints.filter(x => !isNaN(x.start)).sort((a, b) => a.start - b.start)) {
       const span = isNaN(s.end) ? null : Math.round((s.end - s.start) / DAY) + 1;
-      if (span === null || span >= left) return s.start + left * DAY;
+      if (span === null || span >= left) return s.start + (left - 1) * DAY;
       left -= span;
     }
     return null;
