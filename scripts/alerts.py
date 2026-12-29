@@ -15,6 +15,7 @@ import notify
 STATE = os.path.join(DATA_DIR, "alerts_state.json")
 LOG = os.path.join(DATA_DIR, "alerts_log.json")
 QUIET_DAYS = 7
+QUIET_PAUSED = True   # no live AIS source since 23 Dec 2026; set to False once a new one is running
 WEATHER = os.path.join(DATA_DIR, "weather.json")
 ROUGH_WAVE_M = 6.0
 ROUGH_WIND_KN = 48.0
@@ -125,7 +126,7 @@ def main():
         age_days = (now - seen).total_seconds() / 86400
         np_ = nearest_port(lat, lon)
         covered = bool(np_ and np_[2] <= NEAR_NM)
-        if age_days >= QUIET_DAYS and covered and not s.get("quiet"):
+        if age_days >= QUIET_DAYS and covered and not s.get("quiet") and not QUIET_PAUSED:
             s["quiet"] = True
             alerts.append(("Gone quiet", name, f"{name} has not been heard for {int(age_days)} days. "
                            f"Last position {where}, {sgt(seen)} (normally good coverage there)."))
