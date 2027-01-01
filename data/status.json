@@ -1,7 +1,18 @@
 {
-  "last_run_utc": "2027-01-01T12:16:03Z",
+  "last_run_utc": "2027-01-01T13:16:08Z",
   "last_status": "error: AISStream did not accept the connection (check the API key)",
   "history": [
+    {
+      "run_utc": "2027-01-01T13:16:08Z",
+      "status": "error: AISStream did not accept the connection (check the API key)",
+      "trigger": "cron",
+      "start_delay_min": 1.1,
+      "listen_minutes": 15.0,
+      "vessels_tracked": 12,
+      "vessels_heard": 0,
+      "messages": 0,
+      "reconnects": 19
+    },
     {
       "run_utc": "2027-01-01T12:16:03Z",
       "status": "error: AISStream did not accept the connection (check the API key)",
@@ -2629,17 +2640,6 @@
       "vessels_tracked": 8,
       "vessels_heard": 2,
       "messages": 2,
-      "reconnects": 0
-    },
-    {
-      "run_utc": "2026-12-22T13:16:37Z",
-      "status": "ok: no ships heard this run",
-      "trigger": "cron",
-      "start_delay_min": 1.6,
-      "listen_minutes": 15.0,
-      "vessels_tracked": 8,
-      "vessels_heard": 0,
-      "messages": 1,
       "reconnects": 0
     }
   ]
